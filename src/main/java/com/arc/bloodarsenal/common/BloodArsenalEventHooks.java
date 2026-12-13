@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockGlass;
 import net.minecraft.block.material.Material;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -164,29 +165,28 @@ public class BloodArsenalEventHooks {
         if (GameRegistry.findItem(BloodArsenal.MODID, "glass_shard") != null) {
             Block block = event.block;
             EntityPlayer player = event.harvester;
-            Random random = new Random();
 
             if (player != null && player instanceof EntityPlayerMP && !(player instanceof FakePlayer)) {
-                if (!event.world.isRemote && !event.isSilkTouching) {
+                ItemStack equippedItemStack = player.getCurrentEquippedItem();
+                if (!event.world.isRemote && !isSilkTouchHarvest(event, player, equippedItemStack)) {
                     if (block != null && block instanceof BlockGlass) {
-                        ItemStack equippedItemStack = player.getCurrentEquippedItem();
                         Item equippedItem = equippedItemStack != null ? equippedItemStack.getItem() : null;
                         if (equippedItem == Items.flint) {
                             event.drops.add(new ItemStack(ModItems.glass_shard));
-                            if (random.nextInt() + 5 < 8) {
+                            if (this.rand.nextInt() + 5 < 8) {
                                 event.drops.add(new ItemStack(ModItems.glass_shard));
                             }
 
                             event.dropChance = 0.25F;
-                            if (BloodArsenalConfig.isGlassDangerous && random.nextInt(5) > 3) {
+                            if (BloodArsenalConfig.isGlassDangerous && this.rand.nextInt(5) > 3) {
                                 player.addPotionEffect(
-                                        new PotionEffect(BloodArsenal.bleeding.id, 4 * 20, random.nextInt(2)));
+                                        new PotionEffect(BloodArsenal.bleeding.id, 4 * 20, this.rand.nextInt(2)));
                             }
                         } else {
-                            if (BloodArsenalConfig.isGlassDangerous && random.nextInt(3) == 2) {
+                            if (BloodArsenalConfig.isGlassDangerous && this.rand.nextInt(3) == 2) {
                                 if (!BloodArsenalConfig.glassProtectiveItems.contains(equippedItem)) {
                                     player.addPotionEffect(
-                                            new PotionEffect(BloodArsenal.bleeding.id, 8 * 20, random.nextInt(3)));
+                                            new PotionEffect(BloodArsenal.bleeding.id, 8 * 20, this.rand.nextInt(3)));
                                 }
                             }
                         }
@@ -194,6 +194,24 @@ public class BloodArsenalEventHooks {
                 }
             }
         }
+    }
+
+    /**
+     * Checks whether the block harvest used Silk Touch even when a block (such as Et Futurum Requiem Tinted Glass)
+     * returns {@code false} from {@code canSilkHarvest()} or when a GraviSuite Vajra uses its accurate/Silk Touch mode
+     * via {@code toolMode == 1}.
+     */
+    static boolean isSilkTouchHarvest(BlockEvent.HarvestDropsEvent event, EntityPlayer player,
+            ItemStack equippedStack) {
+        if (event.isSilkTouching) return true;
+        if (player != null && EnchantmentHelper.getSilkTouchModifier(player)) return true;
+        return isVajraSilkTouchMode(equippedStack);
+    }
+
+    static boolean isVajraSilkTouchMode(ItemStack stack) {
+        if (stack == null || stack.getItem() == null || !stack.hasTagCompound()) return false;
+        if (!"gravisuite.ItemVajra".equals(stack.getItem().getClass().getName())) return false;
+        return stack.getTagCompound().getInteger("toolMode") == 1;
     }
 
     @SubscribeEvent
