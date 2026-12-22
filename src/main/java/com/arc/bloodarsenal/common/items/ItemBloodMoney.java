@@ -15,7 +15,6 @@ import net.minecraft.world.World;
 
 import com.arc.bloodarsenal.common.BloodArsenal;
 
-import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -49,15 +48,9 @@ public class ItemBloodMoney extends Item {
     public ItemStack onItemRightClick(ItemStack par1ItemStack, World par2World, EntityPlayer par3EntityPlayer) {
         String player = par3EntityPlayer.getCommandSenderName();
         World world = par3EntityPlayer.worldObj;
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, player);
         int maxLP = SoulNetworkHandler.getMaximumForOrbTier(SoulNetworkHandler.getCurrentMaxOrb(player));
         int currentEssence = SoulNetworkHandler.getCurrentEssence(player);
         int CONSTANT = 10000;
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(player);
-            world.setItemData(player, data);
-        }
 
         if (world.isRemote) {
             return par1ItemStack;
